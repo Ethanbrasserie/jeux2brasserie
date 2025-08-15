@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Les 10 Défis de la Brasserie</title>
+<style>
+    body { font-family: Arial, sans-serif; background: #121212; color: #eee; text-align: center; margin: 0; padding: 0; display: flex; flex-direction: column; min-height: 100vh; }
+    header { background: #1f1f1f; padding: 15px; font-size: 24px; font-weight: bold; }
+    #menu { display: flex; flex-wrap: wrap; justify-content: center; background: #222; padding: 10px; }
+    .game-btn { background: #4CAF50; border: none; color: white; margin: 5px; padding: 10px 15px; border-radius: 6px; cursor: pointer; flex: 1 1 140px; max-width: 150px; transition: background 0.3s; }
+    .game-btn:hover:not(:disabled) { background: #45a049; }
+    .game-btn:disabled { background: #555; cursor: not-allowed; opacity: 0.6; }
+    #main-content { display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+    #game-container { padding: 20px; min-height: 300px; }
+    #message { margin-top: 20px; font-size: 22px; color: yellow; font-weight: bold; }
+    .answer-btn { background: #008CBA; margin: 10px; padding: 10px 20px; font-size: 18px; border-radius: 6px; border: none; cursor: pointer; transition: background 0.3s; }
+    .answer-btn:hover { background: #007B9E; }
+    input[type=text], input[type=number] { font-size: 18px; padding: 8px; width: 200px; border-radius: 6px; border: none; margin-top: 10px; }
+    #reward-card { display: none; margin-top: 40px; text-align: center; }
+    #reward-card p { font-size: 24px; color: #fff; margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<header>
+    Les 10 Défis de la Brasserie
+</header>
+
+<div id="menu"></div>
+
+<div id="main-content">
+    <div id="game-container">
+        <h2>Bienvenue !</h2>
+        <p>Réussissez les 10 défis pour gagner votre récompense !</p>
+    </div>
+    <div id="message"></div>
+    <div id="reward-card">
+        <p>Défis terminés !<br>Montrez cet écran à l'accueil pour réclamer votre récompense !</p>
+    </div>
+</div>
+
+<script>
+const menu = document.getElementById('menu');
+const container = document.getElementById('game-container');
+const message = document.getElementById('message');
+const rewardCard = document.getElementById('reward-card');
+const gamesStatus = {};
+let currentGameIndex = -1;
+
+const games = [
+    { id: 'justePrix', name: "Défi 1 : Le Juste Prix", fn: jeuJustePrix },
+    { id: 'motsMelanges', name: "Défi 2 : Mots Mélangés", fn: jeuMotsMelanges },
+    { id: 'simon', name: "Défi 3 : Simon", fn: jeuSimon },
+    { id: 'clicCompteur', name: "Défi 4 : Le Compteur de Clics", fn: jeuClicCompteur },
+    { id: 'intrus', name: "Défi 5 : Trouve l'Intrus", fn: jeuIntrus },
+    { id: 'formeMystere', name: "Défi 6 : La Forme Mystère", fn: jeuFormeMystere },
+    { id: 'vraiFaux', name: "Défi 7 : Vrai ou Faux", fn: jeuVraiFaux },
+    { id: 'pairesEmojis', name: "Défi 8 : Les Paires d'Émojis", fn: jeuPairesEmojis },
+    { id: 'ordreTailles', name: "Défi 9 : L'Ordre des Tailles", fn: jeuOrdreTailles },
+    { id: 'questionFinale', name: "Défi 10 : La Question Finale", fn: jeuQuestionFinale },
+];
+
+function checkAllGamesCompleted() {
+    const allCompleted = games.every(g => gamesStatus[g.id]);
+    if (allCompleted) {
+        container.innerHTML = '<h2>Défis réussis !</h2>';
+        message.textContent = '';
+        rewardCard.style.display = 'block';
+    }
+}
+
+function completeGame(gameId) {
+    if (!gamesStatus[gameId]) {
+        gamesStatus[gameId] = true;
+        const btn = document.querySelector(`.game-btn[data-id="${gameId}"]`);
+        if (btn) {
+            btn.disabled = true;
+            btn.style.backgroundColor = '#2c5d2e';
+        }
+        
+        const nextGameIndex = games.findIndex(g => g.id === gameId) + 1;
+        
+        if (nextGameIndex < games.length) {
+            setTimeout(() => {
+                resetGameArea();
+                currentGameIndex = nextGameIndex;
+                games[currentGameIndex].fn(games[currentGameIndex].id);
+            }, 1000);
+        } else {
+            checkAllGamesCompleted();
+        }
+    }
+}
+
+function resetGameArea() {
+    container.innerHTML = '';
+    message.textContent = '';
+    rewardCard.style.display = 'none';
+}
+
+games.forEach(g => {
+    const btn = document.createElement('button');
+    btn.textContent = g.name;
+    btn.classList.add('game-btn');
+    btn.setAttribute('data-id', g.id);
+    btn.onclick = () => {
+        if (!gamesStatus[g.id]) {
+            resetGameArea();
+            g.fn(g.id);
+        }
+    };
+    menu.appendChild(btn);
+});
+
+// Lance le premier jeu au démarrage
+games[0].fn(games[0].id);
+
+// --- Définition des Jeux ---
+
+// 1. Le Juste Prix
+function jeuJustePrix(id) {
+    const prixSecret = Math.floor(Math.random() * 50) + 10;
+    container.innerHTML = `
+        <h2>Défi 1 : Le Juste Prix</h2>
+        <p>Devinez le prix entre 10 et 60.</p>
+        <input type="number" id="prixInput" />
+        <br/><br/>
+        <button class="answer-btn" id="prixBtn">Valider</button>
+    `;
+    document.getElementById('prixBtn').onclick = () => {
+        const guess = parseInt(document.getElementById('prixInput').value);
+        if (isNaN(guess)) { message.textContent = "Entrez un nombre !"; return; }
+        if (guess === prixSecret) {
+            message.textContent = "";
+            completeGame(id);
+        } else if (guess < prixSecret) {
+            message.textContent = "C'est plus !";
+        } else {
+            message.textContent = "C'est moins !";
+        }
+    };
+}
+
+// 2. Mots Mélangés
+function jeuMotsMelanges(id) {
+    const mots = ['BRASSERIE', 'DEFI', 'CHOUFLEUR', 'TABLE'];
+    const motSecret = mots[Math.floor(Math.random() * mots.length)];
+    const motMelange = motSecret.split('').sort(() => 0.5 - Math.random()).join('');
+    container.innerHTML = `
+        <h2>Défi 2 : Mots Mélangés</h2>
+        <p>Remettez les lettres dans le bon ordre : **${motMelange}**</p>
+        <input type="text" id="motInput" />
+        <button class="answer-btn" id="motBtn">Valider</button>
+    `;
+    document.getElementById('motBtn').onclick = () => {
+        const guess = document.getElementById('motInput').value.toUpperCase().trim();
+        if (guess === motSecret) {
+            message.textContent = "";
+            completeGame(id);
+        } else {
+            message.textContent = "Faux, essaie encore.";
+        }
+    };
+}
+
+// 3. Simon
+function jeuSimon(id) {
+    const colors = ['red', 'blue', 'green', 'yellow'];
+    let sequence = [];
+    let playerSequence = [];
+    let level = 1;
+    container.innerHTML = `
+        <h2>Défi 3 : Simon</h2>
+        <p>Regardez et répétez la séquence de couleurs.</p>
+        <div id="simon-grid" style="display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; width:200px; margin:auto;"></div>
+    `;
+    const grid = document.getElementById('simon-grid');
+    colors.forEach(color => {
+        const btn = document.createElement('button');
+        btn.style.width = '90px';
+        btn.style.height = '90px';
+        btn.style.backgroundColor = 'gray';
+        btn.dataset.color = color;
+        btn.onclick = () => handlePlayerInput(btn);
+        grid.appendChild(btn);
+    });
+
+    function generateSequence() {
+        playerSequence = [];
+        sequence.push(colors[Math.floor(Math.random() * colors.length)]);
+        playSequence();
+    }
+
+    function playSequence() {
+        let i = 0;
+        const interval = setInterval(() => {
+            lightUp(sequence[i]);
+            i++;
+            if (i >= sequence.length) clearInterval(interval);
+        }, 800);
+    }
+
+    function lightUp(color) {
+        const btn = document.querySelector(`[data-color="${color}"]`);
+        const originalColor = btn.style.backgroundColor;
+        btn.style.backgroundColor = color;
+        setTimeout(() => {
+            btn.style.backgroundColor = originalColor;
+        }, 400);
+    }
+
+    function handlePlayerInput(btn) {
+        playerSequence.push(btn.dataset.color);
+        const currentIndex = playerSequence.length - 1;
+        if (playerSequence[currentIndex] !== sequence[currentIndex]) {
+            message.textContent = "Faux ! Recommencez.";
+            sequence = [];
+            level = 1;
+            setTimeout(() => generateSequence(), 1500);
+        } else if (playerSequence.length === sequence.length) {
+            message.textContent = ``;
+            if (level >= 3) {
+                completeGame(id);
+            } else {
+                level++;
+                setTimeout(() => {
+                    message.textContent = `Niveau ${level} !`;
+                    generateSequence();
+                }, 1500);
+            }
+        }
+    }
+    generateSequence();
+}
+
+// 4. Le Compteur de Clics
+function jeuClicCompteur(id) {
+    const targetClicks = Math.floor(Math.random() * 5) + 5;
+    let clicks = 0;
+    container.innerHTML = `
+        <h2>Défi 4 : Le Compteur de Clics</h2>
+        <p>Cliquez **exactement ${targetClicks} fois**.</p>
+        <h3 id="clickCount">0</h3>
+        <button class="answer-btn" id="clickBtn">Cliquez ici</button>
+    `;
+    document.getElementById('clickBtn').onclick = () => {
+        clicks++;
+        document.getElementById('clickCount').textContent = clicks;
+        if (clicks === targetClicks) {
+            message.textContent = "";
+            completeGame(id);
+        } else if (clicks > targetClicks) {
+            message.textContent = `Oups, vous avez dépassé le chiffre ! Recommencez.`;
+            clicks = 0;
+            document.getElementById('clickCount').textContent = '0';
+        }
+    };
+}
+
+// 5. Trouve l'Intrus
+function jeuIntrus(id) {
+    const emojis = ['🍇', '🍎', '🍇', '🍇', '🍇', '🍇', '🍇'];
+    const intrus = '🍎';
+    emojis.sort(() => 0.5 - Math.random());
+    container.innerHTML = `
+        <h2>Défi 5 : Trouve l'Intrus</h2>
+        <p>Trouvez l'emoji qui n'est pas un raisin !</p>
+        <div id="emojiGrid" style="display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; max-width:200px; margin:auto;"></div>
+    `;
+    const grid = document.getElementById('emojiGrid');
+    emojis.forEach(e => {
+        const btn = document.createElement('button');
+        btn.textContent = e;
+        btn.style.fontSize = '24px';
+        btn.style.width = '45px';
+        btn.style.height = '45px';
+        btn.onclick = () => {
+            if (e === intrus) {
+                message.textContent = "";
+                completeGame(id);
+            } else {
+                message.textContent = "Faux, essaie encore.";
+            }
+        };
+        grid.appendChild(btn);
+    });
+}
+
+// 6. La Forme Mystère
+function jeuFormeMystere(id) {
+    const formes = ['carré', 'cercle', 'triangle'];
+    const formeMystere = formes[Math.floor(Math.random() * formes.length)];
+    container.innerHTML = `
+        <h2>Défi 6 : La Forme Mystère</h2>
+        <p>Cliquez sur le **${formeMystere}**.</p>
+        <br/>
+        <div id="formes" style="display:flex; justify-content:center; gap:20px; font-size:40px;">
+            <span style="cursor:pointer;" onclick="checkForm('carré', '${formeMystere}', '${id}')">⬛</span>
+            <span style="cursor:pointer;" onclick="checkForm('cercle', '${formeMystere}', '${id}')">⚫</span>
+            <span style="cursor:pointer;" onclick="checkForm('triangle', '${formeMystere}', '${id}')">▲</span>
+        </div>
+    `;
+    window.checkForm = (guess, correct, gameId) => {
+        if (guess === correct) {
+            message.textContent = "";
+            completeGame(gameId);
+        } else {
+            message.textContent = "Ce n'est pas la bonne forme.";
+        }
+    };
+}
+
+// 7. Vrai ou Faux
+function jeuVraiFaux(id) {
+    const questions = [
+        { question: "Paris est la capitale de la France.", reponse: true },
+        { question: "La lune est un satellite de la Terre.", reponse: true },
+        { question: "Un éléphant peut voler.", reponse: false },
+        { question: "Le soleil tourne autour de la Terre.", reponse: false },
+    ];
+    const q = questions[Math.floor(Math.random() * questions.length)];
+    container.innerHTML = `
+        <h2>Défi 7 : Vrai ou Faux</h2>
+        <p>${q.question}</p>
+        <button class="answer-btn" onclick="checkVraiFaux(true, ${q.reponse}, '${id}')">Vrai</button>
+        <button class="answer-btn" onclick="checkVraiFaux(false, ${q.reponse}, '${id}')">Faux</button>
+    `;
+    window.checkVraiFaux = (guess, correct, gameId) => {
+        if (guess === correct) {
+            message.textContent = "";
+            completeGame(gameId);
+        } else {
+            message.textContent = "Incorrect.";
+        }
+    };
+}
+
+// 8. Les Paires d'Émojis
+function jeuPairesEmojis(id) {
+    const emojis = ['😎', '😎', '🍕', '🍕', '❤️', '❤️', '👍', '👍'];
+    emojis.sort(() => Math.random() - 0.5);
+    let first = null;
+    let second = null;
+    let matched = 0;
+    container.innerHTML = `<h2>Défi 8 : Les Paires</h2><p>Retrouve toutes les paires d'émojis</p>`;
+    emojis.forEach((emoji) => {
+        const btn = document.createElement('button');
+        btn.style.width = '60px';
+        btn.style.height = '60px';
+        btn.style.margin = '10px';
+        btn.style.backgroundColor = 'gray';
+        btn.onclick = () => {
+            if (btn.textContent !== '❓' || second) return;
+            btn.textContent = emoji;
+            if (!first) {
+                first = btn;
+            } else {
+                second = btn;
+                if (first.textContent === second.textContent) {
+                    matched += 2;
+                    first = null;
+                    second = null;
+                    if (matched === emojis.length) {
+                        message.textContent = "";
+                        completeGame(id);
+                    }
+                } else {
+                    setTimeout(() => {
+                        first.textContent = '❓';
+                        second.textContent = '❓';
+                        first = null;
+                        second = null;
+                    }, 1000);
+                }
+            }
+        };
+        btn.textContent = '❓';
+        container.appendChild(btn);
+    });
+}
+
+// 9. L'Ordre des Tailles
+function jeuOrdreTailles(id) {
+    const objets = [
+        { nom: 'petite', taille: '20px' },
+        { nom: 'moyenne', taille: '40px' },
+        { nom: 'grande', taille: '60px' },
+    ];
+    let clicked = [];
+    container.innerHTML = `<h2>Défi 9 : L'Ordre des Tailles</h2><p>Cliquez sur les cercles du plus petit au plus grand.</p>`;
+    const shuffled = objets.sort(() => 0.5 - Math.random());
+    shuffled.forEach(obj => {
+        const btn = document.createElement('button');
+        btn.style.width = obj.taille;
+        btn.style.height = obj.taille;
+        btn.style.borderRadius = '50%';
+        btn.style.backgroundColor = '#008CBA';
+        btn.style.margin = '10px';
+        btn.onclick = () => {
+            clicked.push(obj.nom);
+            btn.disabled = true;
+            if (clicked.length === objets.length) {
+                if (clicked[0] === 'petite' && clicked[1] === 'moyenne' && clicked[2] === 'grande') {
+                    message.textContent = "";
+                    completeGame(id);
+                } else {
+                    message.textContent = "Mauvais ordre ! Recommencez.";
+                    clicked = [];
+                    document.querySelectorAll('#game-container button').forEach(b => b.disabled = false);
+                }
+            }
+        };
+        container.appendChild(btn);
+    });
+}
+
+// 10. La Question Finale
+function jeuQuestionFinale(id) {
+    const question = "Quel est le nom du restaurant qui a conçu ce jeu ?";
+    const reponse = "brasserie de la gare";
+    container.innerHTML = `
+        <h2>Défi 10 : La Question Finale</h2>
+        <p>${question}</p>
+        <input type="text" id="questionFinaleInput" />
+        <br/><br/>
+        <button class="answer-btn" id="questionFinaleBtn">Valider</button>
+    `;
+    document.getElementById('questionFinaleBtn').onclick = () => {
+        const guess = document.getElementById('questionFinaleInput').value.toLowerCase().trim();
+        if (guess === reponse) {
+            message.textContent = "";
+            completeGame(id);
+        } else {
+            message.textContent = "Faux, essaie encore.";
+        }
+    };
+}
+</script>
+</body>
+</html>
